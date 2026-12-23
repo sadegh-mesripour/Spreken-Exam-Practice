@@ -12,7 +12,7 @@ A practice page for the Dutch A2 speaking exam (inburgering, Spreken).
 - Tap or select a Dutch word to hear it and see its meaning in English or Persian
 - Words tab: all 1,205 words with category, English and Persian meaning, and pronunciation, with a category filter and search
 - Hear every question and example answer in a stored Dutch voice
-- English translations and search
+- English and Persian (فارسی) buttons on every question, each translating only that question and its opened answers, and search in all three languages
 - Progress is saved in your own browser
 
 It is one `index.html` file plus a `sounds` folder with the spoken sentences and a `pictures` folder. Open `index.html` in a browser; there is nothing to install.

@@ -38,7 +38,7 @@ th,td{padding:8px 12px;text-align:left;vertical-align:top;border-bottom:1px soli
 <button id="mList" class="on">Video questions</button><button id="mExtra">Extra questions</button><button id="mPrac">Practise</button><button id="mWords">Words</button>
 <select id="vid" aria-label="Choose questions"></select>
 <input type="search" id="find" placeholder="Search" aria-label="Search">
-<button id="tEn">English</button><button id="tHide">Hide answers</button><button id="tTodo">Not practised</button>
+<button id="tEn">English</button><button id="tHide">Show all answers</button><button id="tTodo">Not practised</button>
 <select id="wCat" aria-label="Category" hidden></select><input type="search" id="wFind" placeholder="Search Dutch, English or Persian" aria-label="Search words" hidden>
 </div></div>
 <main id="out"></main>
@@ -55,11 +55,13 @@ const VOICE={"aan": ["GerardM", "CC BY-SA 3.0", "File:Nl-aan.ogg"], "aardappels"
 // Pictures of the extra questions: number -> address.
 const PICS={"2": "pictures/2.webp", "3": "pictures/3.webp", "4": "pictures/4.webp", "5": "pictures/5.webp", "6": "pictures/6.webp", "7": "pictures/7.webp", "8": "pictures/8.webp", "9": "pictures/9.webp", "10": "pictures/10.webp", "11": "pictures/11.webp", "12": "pictures/12.webp", "13": "pictures/13.webp", "14": "pictures/14.webp", "15": "pictures/15.webp", "16": "pictures/16.webp", "17": "pictures/17.webp", "18": "pictures/18.webp", "19": "pictures/19.webp", "20": "pictures/20.webp", "21": "pictures/21.webp", "22": "pictures/22.webp", "23": "pictures/23.webp", "24": "pictures/24.webp", "25": "pictures/25.webp", "26": "pictures/26.webp", "27": "pictures/27.webp", "28": "pictures/28.webp", "29": "pictures/29.webp", "30": "pictures/30.webp", "31": "pictures/31.webp", "32": "pictures/32.webp", "33": "pictures/33.webp", "34": "pictures/34.webp", "35": "pictures/35.webp", "36": "pictures/36.webp", "37": "pictures/37.webp", "66": "pictures/66.webp", "67": "pictures/67.webp", "68": "pictures/68.webp", "69": "pictures/69.webp", "70": "pictures/70.webp", "71": "pictures/71.webp", "72": "pictures/72.webp", "73": "pictures/73.webp", "74": "pictures/74.webp", "76": "pictures/76.webp", "77": "pictures/77.webp"};
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let S={done:{},en:false,hide:false};try{S={...S,...JSON.parse(localStorage.spreken||'{}')}}catch(e){}
+let S={done:{},en:false};try{S={...S,...JSON.parse(localStorage.spreken||'{}')}}catch(e){}
 const save=()=>{try{localStorage.spreken=JSON.stringify(S)}catch(e){}};
 const words=s=>String(s).split(/([\p{L}]+(?:['’-][\p{L}]+)*)/u).map((t,i)=>i%2&&Object.hasOwn(DICT,t.toLowerCase())?`<span class="w">${esc(t)}</span>`:esc(t)).join('');
-const aiOpen={}; // questions whose AI answer is showing
-let mode='list',todo=false,cur=null,open=false,timer=null;
+// Answers start hidden. ansOpen and aiOpen hold what was opened or closed per question; showAll is the button above the list.
+const ansOpen={},aiOpen={};let showAll=false;
+const isOpen=x=>ansOpen[x.key]??(mode!=='prac'&&showAll);
+let mode='list',todo=false,cur=null,timer=null;
 const all=[];DATA.forEach(v=>v.items.forEach((it,i)=>all.push({...it,v,key:v.id+'_'+i})));
 // Two sets of questions: the videos (Read) and the extra questions. Practise uses either one, or both.
 const VIDS=DATA.filter(v=>!v.extra),EXTRA=DATA.filter(v=>v.extra),PARTS=[...new Map(all.filter(x=>x.v.extra).map(x=>[x.v.id+'|'+x.part,x])).entries()];
@@ -69,19 +71,19 @@ function fill(){if(filled===mode||mode==='words')return;filled=mode;$('vid').inn
 const inSet=(x,id)=>(mode==='prac'||x.v.extra===(mode==='extra'))&&(!id||(id==='@vid'?!x.v.extra:id==='@extra'?x.v.extra:x.v.id===id||x.v.id+'|'+x.part===id));
 const pool=()=>{const f=$('find').value.trim().toLowerCase(),id=$('vid').value;return all.filter(x=>inSet(x,id)&&(!todo||!S.done[x.key])&&(!f||JSON.stringify([x.q,x.en,x.scene,x.alt,x.a.map(a=>[a.nl,a.en]),x.ai.nl,x.ai.en]).toLowerCase().includes(f)))};
 function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='nl-NL';u.rate=.85;const v=speechSynthesis.getVoices().find(v=>/^nl/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}
-function card(x,show){const d=S.done[x.key];return `<article class="card ${d?'done':''}" data-k="${x.key}">
+function card(x){const show=isOpen(x),d=S.done[x.key];return `<article class="card ${d?'done':''}" data-k="${x.key}">
 ${x.img?`<img class="pic" loading="lazy" src="${PICS[x.img]}" alt="${esc(x.alt)}">`:''}${x.scene?`<p class="scene">Shown: ${esc(x.scene)}</p>`:''}${x.guess?`<p class="guess">Reconstructed question: the transcript only has the answer.</p>`:''}<p class="q" lang="nl">${words(x.q)}</p>${S.en&&x.en?`<p class="tr">${esc(x.en)}</p>`:''}
 <div class="a" ${show?'':'hidden'}>${x.a.map(a=>`<p lang="nl">${words(a.nl)}</p>${S.en&&a.en?`<p class="tr">${esc(a.en)}</p>`:''}`).join('')}${x.tip?`<p class="tr"><b>${x.v.extra?'Note':'Tip'}:</b> ${esc(x.tip)}</p>`:''}</div>
 <div class="ai" ${aiOpen[x.key]?'':'hidden'}><p class="lab">AI answer: short and simple</p><p lang="nl">${words(x.ai.nl)}</p>${S.en?`<p class="tr">${esc(x.ai.en)}</p>`:''}<button data-do="aiHear">Hear AI answer</button></div>
 <div class="row"><button data-do="q">Hear question</button><button data-do="show">${show?'Hide answer':'Show answer'}</button><button data-do="ai" aria-expanded="${!!aiOpen[x.key]}" class="${aiOpen[x.key]?'on':''}">AI answer</button><button data-do="a">Hear answer</button><button class="mark" data-do="done">${d?'✓ Practised':'Mark practised'}</button>
 ${x.t!=null?`<a class="mut" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${x.v.id}&t=${x.t}s">Video</a>`:''}</div></article>`}
 function render(){clearInterval(timer);hush();closePop();fill();const p=pool(),nx=all.filter(x=>x.v.extra).length;$('sum').textContent=`${all.length-nx} questions from ${VIDS.length} ${VIDS.length===1?'video':'videos'}${nx?` and ${nx} extra questions`:''}. ${all.filter(x=>S.done[x.key]).length} practised.`;
-[['tEn',S.en],['tHide',S.hide],['tTodo',todo],['mList',mode==='list'],['mExtra',mode==='extra'],['mPrac',mode==='prac'],['mWords',mode==='words']].forEach(([i,b])=>{$(i).classList.toggle('on',b);$(i).setAttribute('aria-pressed',b)});
-['vid','find','tEn','tHide','tTodo'].forEach(i=>$(i).hidden=mode==='words');['wCat','wFind'].forEach(i=>$(i).hidden=mode!=='words');
+[['tEn',S.en],['tHide',showAll],['tTodo',todo],['mList',mode==='list'],['mExtra',mode==='extra'],['mPrac',mode==='prac'],['mWords',mode==='words']].forEach(([i,b])=>{$(i).classList.toggle('on',b);$(i).setAttribute('aria-pressed',b)});
+['vid','find','tEn','tHide','tTodo'].forEach(i=>$(i).hidden=mode==='words');$('tHide').hidden=mode==='words'||mode==='prac';$('tHide').textContent=showAll?'Hide all answers':'Show all answers';['wCat','wFind'].forEach(i=>$(i).hidden=mode!=='words');
 if(mode==='words')return wordList();
 if(!p.length){$('out').innerHTML='<p>No questions match. Clear the search or make another choice in the list.</p>';return}
-if(mode!=='prac'){let h='',l,pt;p.forEach(x=>{if(x.v!==l){l=x.v;pt='';h+=`<h2>${esc(l.title)}</h2>`}if(x.part&&x.part!==pt){pt=x.part;h+=`<h3>${esc(pt)}</h3>`}h+=card(x,!S.hide)});$('out').innerHTML=h}
-else{if(!cur||!p.includes(cur))pick(p);$('out').innerHTML=`<p class="mut">Answer out loud first, then compare.</p>`+card(cur,open)+`<div class="row"><button class="main" id="next">Next question</button><button id="go">Start 30 seconds</button><span id="clock" role="timer"></span></div>`;
+if(mode!=='prac'){let h='',l,pt;p.forEach(x=>{if(x.v!==l){l=x.v;pt='';h+=`<h2>${esc(l.title)}</h2>`}if(x.part&&x.part!==pt){pt=x.part;h+=`<h3>${esc(pt)}</h3>`}h+=card(x)});$('out').innerHTML=h}
+else{if(!cur||!p.includes(cur))pick(p);$('out').innerHTML=`<p class="mut">Answer out loud first, then compare.</p>`+card(cur)+`<div class="row"><button class="main" id="next">Next question</button><button id="go">Start 30 seconds</button><span id="clock" role="timer"></span></div>`;
 $('next').onclick=()=>{pick(pool());render()};$('go').onclick=()=>{clearInterval(timer);let n=30;$('clock').textContent=n;timer=setInterval(()=>{$('clock').textContent=--n||'Time is up';if(n<=0)clearInterval(timer)},1000)}}}
 const CATS={noun:'Noun',verb:'Verb',adjective:'Adjective',adverb:'Adverb',pronoun:'Pronoun or determiner',preposition:'Preposition',conjunction:'Conjunction',article:'Article',number:'Number',name:'Name',other:'Other'};
 const flat=s=>s.toLowerCase().normalize('NFD').replace(/[\p{M}\u200c ]/gu,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
@@ -110,14 +112,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
 document.addEventListener('click',e=>{if(e.target.closest('#pop'))return;const w=e.target.closest('.w');if(w){if(w!==popEl)openPop(w)}else if(getSelection().isCollapsed)closePop()});
 let selTimer;document.addEventListener('selectionchange',()=>{clearTimeout(selTimer);selTimer=setTimeout(()=>{const s=getSelection();if(s.isCollapsed||!s.rangeCount)return;const g=s.getRangeAt(0),n=g.commonAncestorContainer,c=(n.nodeType===1?n:n.parentElement).closest('#out [lang=nl]');
 if(!c)return;const w=[...c.querySelectorAll('.w')].find(x=>{const q=document.createRange();q.selectNodeContents(x);return g.compareBoundaryPoints(Range.START_TO_END,q)>0&&g.compareBoundaryPoints(Range.END_TO_START,q)<0});if(w&&w!==popEl)openPop(w)},300)});
-function pick(p){const o=p.filter(x=>x!==cur);cur=(o.length?o:p)[Math.floor(Math.random()*(o.length||p.length))];open=false;delete aiOpen[cur.key]}
+function pick(p){const o=p.filter(x=>x!==cur);cur=(o.length?o:p)[Math.floor(Math.random()*(o.length||p.length))];delete ansOpen[cur.key];delete aiOpen[cur.key]}
 $('out').onclick=e=>{const k=e.target.closest('[data-word]');if(k){closePop();return hear(k.dataset.word)}const b=e.target.closest('[data-do]');if(!b)return;const c=b.closest('.card'),x=all.find(y=>y.key===c.dataset.k),d=b.dataset.do;
 if(d==='q')speak(b,[x.q],[x.qs]);if(d==='a')speak(b,x.a.map(a=>a.nl),x.a.map(a=>a.s));
 if(d==='aiHear')speak(b,[x.ai.nl],[x.ai.s]);
 if(d==='ai'){const a=c.querySelector('.ai');a.hidden=!a.hidden;aiOpen[x.key]=!a.hidden;b.classList.toggle('on',!a.hidden);b.setAttribute('aria-expanded',!a.hidden);if(a.hidden){if(speaking&&a.contains(speaking.b))hush();if(popEl&&a.contains(popEl))closePop()}}
-if(d==='show'){const a=c.querySelector('.a');a.hidden=!a.hidden;open=!a.hidden;b.textContent=a.hidden?'Show answer':'Hide answer'}
+if(d==='show'){const a=c.querySelector('.a');a.hidden=!a.hidden;ansOpen[x.key]=!a.hidden;b.textContent=a.hidden?'Show answer':'Hide answer'}
 if(d==='done'){S.done[x.key]?delete S.done[x.key]:S.done[x.key]=1;save();const y=scrollY;render();scrollTo(0,y)}};
-$('tEn').onclick=()=>{S.en=!S.en;save();render()};$('tHide').onclick=()=>{S.hide=!S.hide;save();render()};$('tTodo').onclick=()=>{todo=!todo;render()};
+$('tEn').onclick=()=>{S.en=!S.en;save();render()};$('tHide').onclick=()=>{showAll=!showAll;Object.keys(ansOpen).forEach(k=>delete ansOpen[k]);render()};$('tTodo').onclick=()=>{todo=!todo;render()};
 $('mList').onclick=()=>{mode='list';render()};$('mExtra').onclick=()=>{mode='extra';render()};$('mPrac').onclick=()=>{mode='prac';cur=null;render()};$('mWords').onclick=()=>{mode='words';render()};$('vid').onchange=()=>{chosen[mode]=$('vid').value;render()};$('find').oninput=render;
 render();
 </script>

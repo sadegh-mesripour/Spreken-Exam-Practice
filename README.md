@@ -6,11 +6,18 @@ A practice page for the Dutch A2 speaking exam (inburgering, Spreken).
 
 - 96 questions from six practice exams, with example answers and tips
 - Practise mode: random questions, hidden answers and a 30-second timer
-- English translations, search, and Dutch text to speech where the browser has a Dutch voice
+- Tap or select a Dutch word to hear it and see its meaning in English or Persian
+- Hear every question and example answer in a stored Dutch voice
+- English translations and search
 - Progress is saved in your own browser
 
-It is one `index.html` file. Open it in a browser; there is nothing to install.
+It is one `index.html` file plus a `sounds` folder with the spoken sentences. Open `index.html` in a browser; there is nothing to install.
 
 ## Source
 
 The questions and example answers come from the [A2 speaking videos by Dutch-togo](https://www.youtube.com/playlist?list=PLarosKYGlequdJGFMtwqxeGFfQ1SAN1MH). Twelve questions in exam 7 are reconstructed from their answers and marked in the app. This is an unofficial study aid.
+
+## Sounds
+
+- **Words:** most are recordings by volunteers from [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Dutch_pronunciation), mainly by Marcel Coenders and GerardM. They were shortened, levelled and compressed for this app. The word pop-up shows the speaker, licence and source of each one. Most are [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), and the changed recordings keep their original licence.
+- **Sentences and the other words:** made with [Piper](https://github.com/rhasspy/piper) and its Dutch voice Pim, which was trained on a CC0 dataset.

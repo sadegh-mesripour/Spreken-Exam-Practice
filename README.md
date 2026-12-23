@@ -7,6 +7,7 @@ A practice page for the Dutch A2 speaking exam (inburgering, Spreken).
 - 96 questions from six practice exams, with example answers and tips
 - Practise mode: random questions, hidden answers and a 30-second timer
 - Tap or select a Dutch word to hear it and see its meaning in English or Persian
+- Words tab: all 715 words with category, English and Persian meaning, and pronunciation, with a category filter and search
 - Hear every question and example answer in a stored Dutch voice
 - English translations and search
 - Progress is saved in your own browser
